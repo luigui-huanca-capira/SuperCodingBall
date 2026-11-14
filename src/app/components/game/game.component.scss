@@ -9,6 +9,120 @@
   flex-direction: column;
   align-items: center;
   overflow: hidden;
+  position: relative;
+}
+
+.game-stage.night-stage {
+  background: #071322;
+
+  .crowd {
+    filter: brightness(0.45) saturate(0.72) hue-rotate(165deg);
+    border-color: #8fc7df;
+  }
+}
+
+.stage-settings {
+  position: absolute;
+  z-index: 5;
+  top: 98px;
+  right: max(8px, calc((100% - var(--field-max-width)) / 2 + 8px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stage-setting {
+  position: relative;
+}
+
+.stage-setting-trigger {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  padding: 7px;
+  place-items: center;
+  border: 1px solid rgb(0 0 0 / 35%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 88%);
+  color: #20252b;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 24%);
+
+  svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &.active {
+    border-color: #0d6efd;
+    background: #eaf2ff;
+    color: #0d6efd;
+  }
+}
+
+.stage-option-menu {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  display: flex;
+  width: max-content;
+  overflow: hidden;
+  border: 1px solid #8f99a4;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 3px 10px rgb(0 0 0 / 28%);
+
+  button {
+    min-height: 36px;
+    padding: 5px 9px;
+    border: 0;
+    border-right: 1px solid #d4d8dd;
+    background: #fff;
+    color: #20252b;
+    font-size: 11px;
+    font-weight: 600;
+
+    &:last-child {
+      border-right: 0;
+    }
+
+    &.selected {
+      background: #0d6efd;
+      color: #fff;
+    }
+  }
+}
+
+.speed-button {
+  display: flex;
+  min-width: 62px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.compact-game-nav {
+  .speed-button {
+    min-width: 50px;
+    padding-inline: 4px;
+  }
+
+  .flex-grow-1 .h6 {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .speed-button {
+    min-width: 48px;
+    padding-inline: 5px;
+  }
 }
 
 #fieldCanvas {

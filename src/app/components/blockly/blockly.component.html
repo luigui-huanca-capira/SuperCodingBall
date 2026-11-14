@@ -37,6 +37,11 @@
         <img src="assets/icons/user-solid.png" class="icon24" alt="" />
       </button>
       <button [disabled]="gameLaunched" class="btn d-flex" type="button"
+        aria-label="Editar perfil" title="Editar perfil"
+        onclick="this.blur()" (click)="openProfileEditor(profileContent)">
+        <img src="assets/icons/wand-sparkles.png" class="icon24" alt="" />
+      </button>
+      <button [disabled]="gameLaunched" class="btn d-flex" type="button"
         onclick="this.blur()" (click)="openDeletePopup(deleteContent)">
         <img src="assets/icons/trash-solid.png" class="icon24" />
       </button>
@@ -129,22 +134,120 @@
       }
     </div>
     <h6 class="position-title">Elige su posición en el campo</h6>
+    <p class="position-help">Selecciona un puesto y después una celda libre de la cancha.</p>
     <div class="position-picker">
       <img src="assets/football-pitch.png" alt="Campo de fútbol">
+      <div class="position-cell-grid" aria-label="Cuadrícula de ubicación">
+        @for (row of gridIndexes; track row) {
+          @for (col of gridIndexes; track col) {
+            <button type="button" [class.selected-cell]="isSelectedGridCell(col, row)"
+              [attr.aria-label]="'Columna ' + col + ', fila ' + row"
+              (click)="selectPositionGridCell(col, row)"></button>
+          }
+        }
+      </div>
       @for (position of characterPositions; track position.id) {
-        <button type="button" class="position-marker" [class]="position.id"
+        <div class="position-marker" [class]="position.id"
           [class.selected]="selectedCharacterPosition === position.id"
-          [attr.aria-label]="position.name" [attr.title]="position.name"
-          (click)="selectCharacterPosition(position.id)">
+          [style.left.%]="positionLeft(position.id)" [style.top.%]="positionTop(position.id)"
+          [attr.aria-label]="position.name" [attr.title]="position.name">
           <img [src]="portraitAtPosition(position.id)" alt="">
+          <span class="position-code">{{position.shortName}}</span>
+        </div>
+      }
+    </div>
+    <div class="position-options" aria-label="Posiciones disponibles">
+      @for (position of characterPositions; track position.id) {
+        <button type="button" [class.selected]="selectedCharacterPosition === position.id"
+          (click)="selectCharacterPosition(position.id)">
+          <span>{{position.shortName}}</span>
+          {{position.name}}
         </button>
       }
     </div>
-    <p class="selected-position">
-      Posición: <strong>{{characterPositions[selectedCharacterPosition === 'attacker-left' ? 0 : selectedCharacterPosition === 'attacker-right' ? 1 : selectedCharacterPosition === 'defender-left' ? 2 : 3].name}}</strong>
-    </p>
   </div>
   <div class="modal-footer">
+    <button type="button" class="btn btn-primary" (click)="modal.close()">Listo</button>
+  </div>
+</ng-template>
+
+<ng-template #profileContent let-modal>
+  <div class="modal-header">
+    <div>
+      <h6 class="modal-title">Editar perfil</h6>
+      <small class="text-secondary">Personaliza un personaje</small>
+    </div>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body profile-editor">
+    <nav class="profile-character-picker" aria-label="Personaje que se va a personalizar">
+      @for (character of playableCharacters; track character.id) {
+        <button type="button" [class.selected]="editingCharacter.id === character.id"
+          [attr.aria-pressed]="editingCharacter.id === character.id"
+          (click)="chooseProfileCharacter(character.id)">
+          <span class="character-sprite-thumbnail"
+            [style.background-image]="'url(assets/sprites/' + character.spriteAsset + '.png)'" aria-hidden="true"></span>
+          <span>{{character.name}}</span>
+        </button>
+      }
+    </nav>
+    <section class="profile-preview" aria-label="Vista previa del personaje">
+      <div class="profile-avatar">
+        <canvas #profileCanvas width="64" height="64" role="img"
+          [attr.aria-label]="'Vista previa de ' + editingCharacter.name"></canvas>
+      </div>
+      <strong>{{editingCharacter.name}}</strong>
+      <span>Vista previa</span>
+    </section>
+
+    <div class="profile-controls">
+      <fieldset>
+        <legend>Editar cabello</legend>
+        <div class="color-options profile-palette" aria-label="Color del cabello">
+          @for (color of profileColors; track color) {
+            <button type="button" class="color-swatch" [class.selected]="profileDraft.hairColor === color"
+              [style.background-color]="color" [attr.aria-label]="'Cabello ' + color"
+              (click)="updateProfile('hairColor', color)"></button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Editar camiseta</legend>
+        <div class="color-options profile-palette" aria-label="Color de la camiseta">
+          @for (color of profileColors; track color) {
+            <button type="button" class="color-swatch" [class.selected]="profileDraft.shirtColor === color"
+              [style.background-color]="color" [attr.aria-label]="'Camiseta ' + color"
+              (click)="updateProfile('shirtColor', color)"></button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Editar pantalón</legend>
+        <div class="color-options profile-palette" aria-label="Color del pantalón">
+          @for (color of profileColors; track color) {
+            <button type="button" class="color-swatch" [class.selected]="profileDraft.shortsColor === color"
+              [style.background-color]="color" [attr.aria-label]="'Pantalón ' + color"
+              (click)="updateProfile('shortsColor', color)"></button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Editar zapatos</legend>
+        <div class="color-options profile-palette" aria-label="Color de los zapatos">
+          @for (color of profileColors; track color) {
+            <button type="button" class="color-swatch" [class.selected]="profileDraft.shoesColor === color"
+              [style.background-color]="color" [attr.aria-label]="'Zapatos ' + color"
+              (click)="updateProfile('shoesColor', color)"></button>
+          }
+        </div>
+      </fieldset>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" (click)="resetProfile()">Restaurar</button>
     <button type="button" class="btn btn-primary" (click)="modal.close()">Listo</button>
   </div>
 </ng-template>

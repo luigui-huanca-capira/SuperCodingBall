@@ -10,6 +10,7 @@
  */
 
 import {buildFrames, Dir, Sprite, SpriteAnim} from './sprite';
+import {CharacterCustomization, recolorCharacterPixels} from './character-customization';
 
 export enum PlayerState {
   Entering,
@@ -57,7 +58,12 @@ const celebratingAnim: SpriteAnim = {frames: buildFrames(Dir.Right, 41, 2, 4).co
 const coCelebratingAnim: SpriteAnim = {frames: buildFrames(Dir.Right, 14, 2, 4).concat(buildFrames(Dir.Left, 14, 5, 4)), speed: 1};
 const cryingAnim: SpriteAnim = {frames: [{row: 20, col: 2}, {row: 20, col: 3}, {row: 20, col: 4}, {row: 20, col: 3}], speed: 0.4};
 
+function customizedAssetName(assetName: string | null, customization?: CharacterCustomization): string | null {
+  return assetName;
+}
+
 export class Player extends Sprite {
+  customization?: CharacterCustomization;
   ownTeam: boolean;
   isAtkRole: boolean;
   isRightSide: boolean;
@@ -124,10 +130,11 @@ export class Player extends Sprite {
     assetName: string | null,
     ownTeam: boolean,
     isAtkRole: boolean,
-    isRightSide: boolean
+    isRightSide: boolean,
+    customization?: CharacterCustomization
   ) {
     super(
-      assetName,
+      customizedAssetName(assetName, customization),
       64,
       64,
       32,
@@ -137,6 +144,43 @@ export class Player extends Sprite {
     this.isAtkRole = isAtkRole;
     this.isRightSide = isRightSide;
     this.isSprinting = false;
+    this.customization = customization;
+    if (customization) {
+      this.createAppearanceSprite(customization);
+    }
+  }
+
+  private createAppearanceSprite(profile: CharacterCustomization): void {
+    const source = this.image;
+    source.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = source.naturalWidth;
+      canvas.height = source.naturalHeight;
+      const context = canvas.getContext('2d');
+      if (!context) {
+        return;
+      }
+      context.drawImage(source, 0, 0);
+      const finish = (reference?: ImageData) => {
+        recolorCharacterPixels(context, canvas.width, canvas.height, profile, this.assetName ?? '', reference);
+        const appearance = new Image();
+        appearance.src = canvas.toDataURL('image/png');
+        this.image = appearance;
+      };
+      if (this.assetName?.startsWith('nova')) {
+        const reference = new Image();
+        reference.onload = () => {
+          const referenceCanvas = document.createElement('canvas');
+          referenceCanvas.width = canvas.width;
+          referenceCanvas.height = canvas.height;
+          const referenceContext = referenceCanvas.getContext('2d');
+          if (!referenceContext) return finish();
+          referenceContext.drawImage(reference, 0, 0);
+          finish(referenceContext.getImageData(0, 0, canvas.width, canvas.height));
+        };
+        reference.src = 'assets/sprites/girl1.png';
+      } else finish();
+    };
   }
 
   override get animData(): SpriteAnim {

@@ -28,6 +28,52 @@ describe('LocalStorageService maintenance settings', () => {
     expect(service.getSelectedCharacterPosition()).toBe('defender-left');
   });
 
+  it('uses morning, clear weather and the legacy speed as defaults', () => {
+    localStorage.setItem('accelerated', 'false');
+    expect(service.getFieldTheme()).toBe('morning');
+    expect(service.getWeatherMode()).toBe('clear');
+    expect(service.getGameSpeed()).toBe('normal');
+  });
+
+  it('persists the field, weather and speed preferences', () => {
+    service.setFieldTheme('night');
+    service.setWeatherMode('rain');
+    service.setGameSpeed('slow');
+    expect(service.getFieldTheme()).toBe('night');
+    expect(service.getWeatherMode()).toBe('rain');
+    expect(service.getGameSpeed()).toBe('slow');
+  });
+
+  it('stores unique grid positions and swaps an occupied cell', () => {
+    service.setPositionGridCell('attacker-left', {col: 3, row: 3});
+    service.setPositionGridCell('attacker-right', {col: 3, row: 3});
+    expect(service.getPositionGridCell('attacker-right')).toEqual({col: 3, row: 3});
+    expect(service.getPositionGridCell('attacker-left')).toEqual({col: 4, row: 2});
+  });
+
+  it('saves and restores a customized profile for each character', () => {
+    const profile = {
+      hairStyle: 'mohawk' as const,
+      hairColor: '#8b5cf6',
+      shirtColor: '#2563eb',
+      shortsColor: '#f4f7fb',
+      shoesColor: '#ff8a1f'
+    };
+    expect(service.hasCharacterCustomization('nova')).toBe(false);
+    service.setCharacterCustomization('nova', profile);
+    expect(service.hasCharacterCustomization('nova')).toBe(true);
+    expect(service.getCharacterCustomization('nova')).toEqual(profile);
+    expect(service.getCharacterCustomization('leo')).not.toEqual(profile);
+  });
+
+  it('restores the original profile', () => {
+    const original = service.getCharacterCustomization('leo');
+    service.setCharacterCustomization('leo', {...original, shirtColor: '#ef476f'});
+    service.resetCharacterCustomization('leo');
+    expect(service.hasCharacterCustomization('leo')).toBe(false);
+    expect(service.getCharacterCustomization('leo')).toEqual(original);
+  });
+
   it('moves a special character instead of duplicating it', () => {
     service.setCharacterAtPosition('attacker-left', 'nova');
     service.setCharacterAtPosition('defender-right', 'nova');

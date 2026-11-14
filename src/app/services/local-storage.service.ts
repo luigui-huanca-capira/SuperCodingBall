@@ -13,8 +13,15 @@ import {Injectable, isDevMode} from '@angular/core';
 import {
   CharacterPosition,
   DEFAULT_CHARACTER_ID,
-  DEFAULT_CHARACTER_POSITION
+  DEFAULT_CHARACTER_POSITION,
+  DEFAULT_POSITION_GRID,
+  PositionGridCell
 } from '../models/playable-character';
+import {
+  CharacterCustomization,
+  DEFAULT_CHARACTER_CUSTOMIZATION
+} from '../models/character-customization';
+import {FieldTheme, GameSpeed, WeatherMode} from '../models/game-settings';
 
 type CharacterAssignments = Partial<Record<CharacterPosition, string>>;
 const characterPositions: CharacterPosition[] = [
@@ -87,6 +94,72 @@ export class LocalStorageService {
     localStorage.setItem('accelerated', String(accelerated));
   }
 
+  getGameSpeed(): GameSpeed {
+    const saved = localStorage.getItem('game-speed');
+    if (saved === 'slow' || saved === 'normal' || saved === 'fast') {
+      return saved;
+    }
+    return this.getAcceleratedGameStatus() ? 'fast' : 'normal';
+  }
+
+  setGameSpeed(speed: GameSpeed): void {
+    localStorage.setItem('game-speed', speed);
+    localStorage.setItem('accelerated', String(speed === 'fast'));
+  }
+
+  getFieldTheme(): FieldTheme {
+    const saved = localStorage.getItem('field-theme');
+    if (saved === 'afternoon' || saved === 'night') {
+      return saved;
+    }
+    if (saved === 'night-deep') {
+      return 'night';
+    }
+    return 'morning';
+  }
+
+  setFieldTheme(theme: FieldTheme): void {
+    localStorage.setItem('field-theme', theme);
+  }
+
+  getWeatherMode(): WeatherMode {
+    const saved = localStorage.getItem('weather-mode');
+    return saved === 'rain' || saved === 'fog' ? saved : 'clear';
+  }
+
+  setWeatherMode(weather: WeatherMode): void {
+    localStorage.setItem('weather-mode', weather);
+  }
+
+  getPositionGridCell(position: CharacterPosition): PositionGridCell {
+    const saved = localStorage.getItem('player-position-grid');
+    if (saved) {
+      try {
+        const grid = JSON.parse(saved) as Partial<Record<CharacterPosition, PositionGridCell>>;
+        const cell = grid[position];
+        if (cell && cell.col >= 1 && cell.col <= 5 && cell.row >= 1 && cell.row <= 5) {
+          return cell;
+        }
+      } catch {
+        localStorage.removeItem('player-position-grid');
+      }
+    }
+    return {...DEFAULT_POSITION_GRID[position]};
+  }
+
+  setPositionGridCell(position: CharacterPosition, cell: PositionGridCell): void {
+    const grid = Object.fromEntries(characterPositions.map(item => [item, this.getPositionGridCell(item)])) as Record<CharacterPosition, PositionGridCell>;
+    const previousCell = grid[position];
+    const occupiedPosition = characterPositions.find(item =>
+      item !== position && grid[item].col === cell.col && grid[item].row === cell.row
+    );
+    if (occupiedPosition) {
+      grid[occupiedPosition] = previousCell;
+    }
+    grid[position] = cell;
+    localStorage.setItem('player-position-grid', JSON.stringify(grid));
+  }
+
   getGameSoundEnabledStatus(): boolean {
     return localStorage.getItem('game-sound-enabled') !== 'false';
   }
@@ -109,6 +182,30 @@ export class LocalStorageService {
 
   setSelectedCharacterPosition(position: CharacterPosition): void {
     localStorage.setItem('selected-character-position', position);
+  }
+
+  getCharacterCustomization(characterId: string): CharacterCustomization {
+    const saved = localStorage.getItem(`character-customization-v2-${characterId}`);
+    if (saved) {
+      try {
+        return {...DEFAULT_CHARACTER_CUSTOMIZATION, ...JSON.parse(saved) as CharacterCustomization};
+      } catch {
+        localStorage.removeItem(`character-customization-v2-${characterId}`);
+      }
+    }
+    return {...DEFAULT_CHARACTER_CUSTOMIZATION};
+  }
+
+  hasCharacterCustomization(characterId: string): boolean {
+    return localStorage.getItem(`character-customization-v2-${characterId}`) !== null;
+  }
+
+  setCharacterCustomization(characterId: string, customization: CharacterCustomization): void {
+    localStorage.setItem(`character-customization-v2-${characterId}`, JSON.stringify(customization));
+  }
+
+  resetCharacterCustomization(characterId: string): void {
+    localStorage.removeItem(`character-customization-v2-${characterId}`);
   }
 
   getCharacterAssignments(): CharacterAssignments {

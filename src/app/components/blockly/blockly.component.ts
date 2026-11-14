@@ -9,7 +9,7 @@
  * or see the "LICENSE.txt" file for more details.
  */
 
-import {Component, isDevMode, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {Component, ElementRef, isDevMode, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 
 import * as Blockly from 'blockly';
 import {Events, WorkspaceSvg} from 'blockly';
@@ -29,10 +29,20 @@ import {CommonModule} from '@angular/common';
 import {
   CHARACTER_POSITIONS,
   CharacterPosition,
+  DEFAULT_CHARACTER_ID,
   getPlayableCharacter,
   PLAYABLE_CHARACTERS,
   PlayableCharacter
 } from '../../models/playable-character';
+import {PositionGridCell} from '../../models/playable-character';
+import {
+  CharacterCustomization,
+  DEFAULT_CHARACTER_CUSTOMIZATION,
+  HAIR_STYLES,
+  OUTFIT_PRESETS,
+  recolorCharacterPixels,
+  PROFILE_COLORS
+} from '../../models/character-customization';
 const actionBlockTypes = ['shoot', 'move', 'sprint', 'call_for_ball'];
 
 @Component({
@@ -43,6 +53,7 @@ const actionBlockTypes = ['shoot', 'move', 'sprint', 'call_for_ball'];
 })
 export class BlocklyComponent implements OnInit, OnDestroy {
   @ViewChild('gameComponent') gameComponent?: GameComponent;
+  @ViewChild('profileCanvas') profileCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('recursiveActionContent') recursiveActionContent?: TemplateRef<any>;
   @ViewChild('stopGameContent') private stopGameContent: any;
   recursiveActionName = {value: ''};
@@ -65,9 +76,20 @@ export class BlocklyComponent implements OnInit, OnDestroy {
   debug: boolean;
   readonly playableCharacters = PLAYABLE_CHARACTERS;
   readonly characterPositions = CHARACTER_POSITIONS;
+  readonly hairStyles = HAIR_STYLES;
+  readonly profileColors = PROFILE_COLORS;
+  readonly outfitPresets = OUTFIT_PRESETS;
+  readonly gridIndexes = [1, 2, 3, 4, 5] as const;
+  profileDraft: CharacterCustomization = {...DEFAULT_CHARACTER_CUSTOMIZATION};
+  profileCustomized = false;
+  editingCharacterId = DEFAULT_CHARACTER_ID;
 
   get selectedCharacter(): PlayableCharacter {
     return getPlayableCharacter(this.localStorageService.getSelectedCharacterId());
+  }
+
+  get editingCharacter(): PlayableCharacter {
+    return getPlayableCharacter(this.editingCharacterId);
   }
 
   get selectedCharacterPosition(): CharacterPosition {
@@ -260,12 +282,118 @@ export class BlocklyComponent implements OnInit, OnDestroy {
 
   selectCharacter(character: PlayableCharacter): void {
     this.localStorageService.setSelectedCharacterId(character.id);
+    this.profileDraft = this.localStorageService.getCharacterCustomization(character.id);
+    this.profileCustomized = this.localStorageService.hasCharacterCustomization(character.id);
+  }
+
+  openProfileEditor(content: TemplateRef<any>): void {
+    this.chooseProfileCharacter(this.selectedCharacter.id);
+    this.modalService.open(content, {centered: true, size: 'lg'}).shown.subscribe(() => this.renderProfilePreview());
+  }
+
+  chooseProfileCharacter(characterId: string): void {
+    this.editingCharacterId = characterId;
+    this.profileDraft = this.localStorageService.getCharacterCustomization(characterId);
+    this.profileCustomized = this.localStorageService.hasCharacterCustomization(characterId);
+    this.renderProfilePreview();
+  }
+
+  updateProfile<K extends keyof CharacterCustomization>(key: K, value: CharacterCustomization[K]): void {
+    this.profileDraft = {...this.profileDraft, [key]: value};
+    this.profileCustomized = true;
+    this.localStorageService.setCharacterCustomization(this.editingCharacter.id, this.profileDraft);
+    this.renderProfilePreview();
+    this.gameComponent?.refreshSelectedCharacter();
+  }
+
+  resetProfile(): void {
+    this.localStorageService.resetCharacterCustomization(this.editingCharacter.id);
+    this.profileDraft = {...DEFAULT_CHARACTER_CUSTOMIZATION};
+    this.profileCustomized = false;
+    this.renderProfilePreview();
+    this.gameComponent?.refreshSelectedCharacter();
+  }
+
+  private renderProfilePreview(): void {
+    const canvas = this.profileCanvas?.nativeElement;
+    if (!canvas) {
+      return;
+    }
+    const context = canvas.getContext('2d');
+    if (!context) {
+      return;
+    }
+    const image = new Image();
+    const spriteAsset = this.editingCharacter.spriteAsset;
+    image.onload = () => {
+      context.imageSmoothingEnabled = false;
+      if (!this.profileCustomized) {
+        context.clearRect(0, 0, 64, 64);
+        context.drawImage(image, 0, 24 * 64, 64, 64, 0, 0, 64, 64);
+        return;
+      }
+      const finish = (reference?: ImageData) => {
+        context.clearRect(0, 0, 64, 64);
+        context.drawImage(image, 0, 24 * 64, 64, 64, 0, 0, 64, 64);
+        recolorCharacterPixels(context, 64, 64, this.profileDraft, spriteAsset, reference);
+      };
+      if (spriteAsset.startsWith('nova')) {
+        const reference = new Image();
+        reference.onload = () => {
+          const referenceCanvas = document.createElement('canvas');
+          referenceCanvas.width = 64;
+          referenceCanvas.height = 64;
+          const referenceContext = referenceCanvas.getContext('2d');
+          if (!referenceContext) return finish();
+          referenceContext.drawImage(reference, 0, 24 * 64, 64, 64, 0, 0, 64, 64);
+          finish(referenceContext.getImageData(0, 0, 64, 64));
+        };
+        reference.src = 'assets/sprites/girl1.png';
+      } else finish();
+    };
+    image.src = `assets/sprites/${spriteAsset}.png`;
+  }
+
+  selectOutfit(preset: typeof OUTFIT_PRESETS[number]): void {
+    this.profileDraft = {...this.profileDraft, ...preset};
+    this.profileCustomized = true;
+    this.localStorageService.setCharacterCustomization(this.editingCharacter.id, this.profileDraft);
+    this.renderProfilePreview();
+    this.gameComponent?.refreshSelectedCharacter();
+  }
+
+  isOutfitSelected(preset: typeof OUTFIT_PRESETS[number]): boolean {
+    return this.profileDraft.shirtColor === preset.shirtColor
+      && this.profileDraft.shortsColor === preset.shortsColor
+      && this.profileDraft.shoesColor === preset.shoesColor;
   }
 
   selectCharacterPosition(position: CharacterPosition): void {
     this.localStorageService.setSelectedCharacterPosition(position);
     this.localStorageService.setCharacterAtPosition(position, this.selectedCharacter.id);
     this.gameComponent?.refreshSelectedCharacter();
+  }
+
+  selectPositionGridCell(col: 1 | 2 | 3 | 4 | 5, row: 1 | 2 | 3 | 4 | 5): void {
+    this.localStorageService.setPositionGridCell(this.selectedCharacterPosition, {col, row});
+    this.gameComponent?.refreshSelectedCharacter();
+  }
+
+  positionGridCell(position: CharacterPosition): PositionGridCell {
+    return this.localStorageService.getPositionGridCell(position);
+  }
+
+  positionLeft(position: CharacterPosition): number {
+    return 6.15 + (this.positionGridCell(position).col - 0.5) * 17.54;
+  }
+
+  positionTop(position: CharacterPosition): number {
+    return 4.87 + (this.positionGridCell(position).row - 0.5) * 18.05;
+  }
+
+  isSelectedGridCell(col: number, row: number): boolean {
+    const cell = this.positionGridCell(this.selectedCharacterPosition);
+    return cell.col === col && cell.row === row;
   }
 
   playerAssetAt(position: CharacterPosition, originalAsset: string): string {

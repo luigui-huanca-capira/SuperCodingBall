@@ -21,7 +21,21 @@ import {OnlineService} from '../../services/online.service';
 import {GamePoint} from '../online-opponents/online-opponents.component';
 import {TranslatePipe} from '@ngx-translate/core';
 import {DomSanitizer, SafeResourceUrl} from '@angular/platform-browser';
-import {getCharacterPosition, getPlayableCharacter} from '../../models/playable-character';
+import {
+  DEFAULT_CHARACTER_ID,
+  CharacterPosition,
+  getCharacterPosition,
+  getPlayableCharacter
+} from '../../models/playable-character';
+import {
+  FIELD_THEME_LABELS,
+  FieldTheme,
+  GAME_SPEED_LABELS,
+  GAME_SPEEDS,
+  GameSpeed,
+  WEATHER_LABELS,
+  WeatherMode
+} from '../../models/game-settings';
 
 
 interface FieldDivision {
@@ -72,7 +86,8 @@ const ballOwnerVelocity = 1.1;
 const nonBallOwnerVelocity = 1.35;
 const sprintingVelocityFactor = 2.2;
 const normalTicksPerSecond = 15;
-const acceleratedTicksPerSecond = 90;
+const slowTicksPerSecond = 8;
+const acceleratedTicksPerSecond = 60;
 const maxSimulationStepsPerFrame = 6;
 
 @Component({
@@ -111,12 +126,42 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.localStorageService.setAcceleratedGameStatus(accelerated);
   }
 
+  readonly fieldThemeLabels = FIELD_THEME_LABELS;
+  readonly weatherLabels = WEATHER_LABELS;
+  readonly gameSpeedLabels = GAME_SPEED_LABELS;
+  readonly fieldThemeOptions: readonly FieldTheme[] = ['morning', 'afternoon', 'night'];
+  readonly weatherOptions: readonly WeatherMode[] = ['clear', 'rain', 'fog'];
+  showEnvironmentOptions = false;
+  showWeatherOptions = false;
+
+  get fieldTheme(): FieldTheme {
+    return this.localStorageService.getFieldTheme();
+  }
+
+  get weatherMode(): WeatherMode {
+    return this.localStorageService.getWeatherMode();
+  }
+
+  get gameSpeed(): GameSpeed {
+    return this.localStorageService.getGameSpeed();
+  }
+
+  get fieldAsset(): string {
+    return 'assets/football-pitch.png';
+  }
+
   get soundEnabled(): boolean {
     return this.localStorageService.getGameSoundEnabledStatus();
   }
 
   get targetTicksPerSecond(): number {
-    return this.acceleratedGame && (this.periodType === PeriodType.FirstPeriod || this.periodType === PeriodType.SecondPeriod) ? acceleratedTicksPerSecond : normalTicksPerSecond;
+    if (this.gameSpeed === 'slow') {
+      return slowTicksPerSecond;
+    }
+    if (this.gameSpeed === 'fast' && (this.periodType === PeriodType.FirstPeriod || this.periodType === PeriodType.SecondPeriod)) {
+      return acceleratedTicksPerSecond;
+    }
+    return normalTicksPerSecond;
   }
 
   gameClock = 0;
@@ -140,6 +185,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   private ambientSource?: AudioBufferSourceNode;
   private ambientGain?: GainNode;
   private youtubeVolumeTimer?: number;
+  private drawingStarted = false;
 
   constructor(
     private codeService: CodeService,
@@ -160,8 +206,11 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private createPlayers(): Player[] {
+    const classicCustomization = this.localStorageService.hasCharacterCustomization(DEFAULT_CHARACTER_ID)
+      ? this.localStorageService.getCharacterCustomization(DEFAULT_CHARACTER_ID)
+      : undefined;
     const players = [
-      new Player('girl1', true, true, true),
+      new Player('girl1', true, true, true, classicCustomization),
       new Player('guy1', true, true, false),
       new Player('girl2', true, false, true),
       new Player('guy2', true, false, false),
@@ -171,26 +220,45 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
       new Player('lizard', false, false, false)
     ];
 
+    const selectedCharacterId = this.localStorageService.getSelectedCharacterId();
+    const selectedPosition = this.localStorageService.getSelectedCharacterPosition();
     for (const position of ['attacker-left', 'attacker-right', 'defender-left', 'defender-right'] as const) {
       const characterId = this.localStorageService.getCharacterAtPosition(position);
-      if (!characterId) {
+      const usesCustomizedClassic = !characterId
+        && selectedCharacterId === DEFAULT_CHARACTER_ID
+        && selectedPosition === position
+        && this.localStorageService.hasCharacterCustomization(DEFAULT_CHARACTER_ID);
+      if (!characterId && !usesCustomizedClassic) {
         continue;
       }
-      const selectedCharacter = getPlayableCharacter(characterId);
       const playerIndex = getCharacterPosition(position).playerIndex;
       const player = players[playerIndex];
+      const profileId = characterId ?? DEFAULT_CHARACTER_ID;
+      const selectedCharacter = getPlayableCharacter(profileId);
+      const customization = this.localStorageService.hasCharacterCustomization(profileId)
+        ? this.localStorageService.getCharacterCustomization(profileId)
+        : undefined;
       players[playerIndex] = new Player(
         selectedCharacter.spriteAsset,
         player.ownTeam,
         player.isAtkRole,
-        player.isRightSide
+        player.isRightSide,
+        customization
       );
     }
     return players;
   }
 
   refreshSelectedCharacter(): void {
-    this.players = this.createPlayers();
+    const previousPlayers = this.players;
+    const refreshedPlayers = this.createPlayers();
+    refreshedPlayers.forEach((player, index) => {
+      const previousImage = previousPlayers[index]?.image;
+      if (player.customization && previousImage?.complete && previousImage.naturalWidth > 0) {
+        player.image = previousImage;
+      }
+    });
+    this.players = refreshedPlayers;
     this.positionPlayersAndBallBeforeEntry();
   }
 
@@ -236,11 +304,14 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.positionPlayersAndBallBeforeEntry();
     this.fieldContext = (document.getElementById('fieldCanvas') as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D;
     this.field = new Image();
-    this.field.src = 'assets/football-pitch.png';
     this.field.onload = async () => {
-      this.enteringCode = await this.codeService.loadOppCode(false, 'entering');
-      this.drawingLoop();
+      if (!this.drawingStarted) {
+        this.drawingStarted = true;
+        this.enteringCode = await this.codeService.loadOppCode(false, 'entering');
+        this.drawingLoop();
+      }
     };
+    this.field.src = this.fieldAsset;
     if (this.displayType === DisplayType.Standalone) {
       this.loadOwnCode();
     }
@@ -283,6 +354,22 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
       this.clearYoutubeVolumeTimer();
       this.stopStadiumAmbience();
     }
+  }
+
+  public setFieldTheme(theme: FieldTheme): void {
+    this.localStorageService.setFieldTheme(theme);
+    this.showEnvironmentOptions = false;
+  }
+
+  public setWeatherMode(weather: WeatherMode): void {
+    this.localStorageService.setWeatherMode(weather);
+    this.showWeatherOptions = false;
+  }
+
+  public cycleGameSpeed(): void {
+    const currentIndex = GAME_SPEEDS.indexOf(this.gameSpeed);
+    this.localStorageService.setGameSpeed(GAME_SPEEDS[(currentIndex + 1) % GAME_SPEEDS.length]);
+    this.tickRemainder = 0;
   }
 
   public onYoutubeAmbienceLoaded(event: Event): void {
@@ -377,8 +464,12 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     for (const player of this.players) {
       player.angle = player.ownTeam ? -Math.PI / 2 : Math.PI / 2;
       player.energy = 100;
-      const col = player.isRightSide ? 4 : 2;
-      const row = player.isAtkRole ? 4 : 5;
+      const position = this.getCharacterPositionForPlayer(player);
+      const placement = player.ownTeam
+        ? this.localStorageService.getPositionGridCell(position)
+        : {col: player.isRightSide ? 4 : 2, row: player.isAtkRole ? 4 : 5} as const;
+      const col = placement.col;
+      const row = placement.row;
       player.coord = this.getGridPosition(!player.ownTeam, col, row);
       player.state = PlayerState.Waiting;
     }
@@ -391,6 +482,13 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
       true,
       {x: 0, y: 0}
     );
+  }
+
+  private getCharacterPositionForPlayer(player: Player): CharacterPosition {
+    if (player.isAtkRole) {
+      return player.isRightSide ? 'attacker-right' : 'attacker-left';
+    }
+    return player.isRightSide ? 'defender-right' : 'defender-left';
   }
 
   private drawingLoop(timestamp = performance.now()): void {
@@ -712,6 +810,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private drawSprites(): void {
     this.fieldContext.drawImage(this.field, 0, 0, 456, 554, 0, 0, this.fieldContext.canvas.width, this.fieldContext.canvas.height);
+    this.drawFieldLighting();
     this.drawMark();
 
     // Draw sprites from top to bottom (including the ball)
@@ -728,6 +827,9 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
 
     for (const sprite of sprites.sort((a, b) => a.offsetCoord.y - b.offsetCoord.y)) {
       sprite.animate(this.gameClock);
+      if (!sprite.image.complete || sprite.image.naturalWidth === 0) {
+        continue;
+      }
       const currentFrame = Math.floor(sprite.currentFrame);
       this.fieldContext.drawImage(
         sprite.image,
@@ -743,6 +845,70 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     this.drawSpotlight();
+    this.drawWeather();
+  }
+
+  private drawFieldLighting(): void {
+    if (this.fieldTheme === 'morning') {
+      return;
+    }
+
+    this.fieldContext.save();
+    if (this.fieldTheme === 'afternoon') {
+      this.fieldContext.globalCompositeOperation = 'multiply';
+      this.fieldContext.fillStyle = 'rgba(255, 174, 72, 0.2)';
+    } else {
+      this.fieldContext.globalCompositeOperation = 'multiply';
+      this.fieldContext.fillStyle = 'rgba(8, 30, 58, 0.58)';
+    }
+    this.fieldContext.fillRect(0, 0, canvasWidth, canvasHeight);
+
+    if (this.fieldTheme === 'night') {
+      this.fieldContext.globalCompositeOperation = 'screen';
+      const moonlight = this.fieldContext.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+      moonlight.addColorStop(0, 'rgba(78, 139, 178, 0.18)');
+      moonlight.addColorStop(1, 'rgba(25, 61, 96, 0.06)');
+      this.fieldContext.fillStyle = moonlight;
+      this.fieldContext.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
+    this.fieldContext.restore();
+  }
+
+  private drawWeather(): void {
+    if (this.weatherMode === 'rain') {
+      this.fieldContext.save();
+      const brightField = this.fieldTheme === 'morning' || this.fieldTheme === 'afternoon';
+      this.fieldContext.strokeStyle = brightField
+        ? 'rgba(22, 76, 142, 0.72)'
+        : 'rgba(195, 230, 255, 0.72)';
+      this.fieldContext.lineWidth = 1.6;
+      const phase = this.gameClock * 7;
+      for (let index = 0; index < 72; index++) {
+        const x = (index * 67 + phase) % canvasWidth;
+        const y = (index * 43 + phase * 2) % canvasHeight;
+        this.fieldContext.beginPath();
+        this.fieldContext.moveTo(x, y);
+        this.fieldContext.lineTo(x - 6, y + 18);
+        this.fieldContext.stroke();
+
+        if (index % 9 === 0) {
+          this.fieldContext.beginPath();
+          this.fieldContext.ellipse(x - 6, y + 19, 4, 1.5, 0, 0, Math.PI * 2);
+          this.fieldContext.stroke();
+        }
+      }
+      this.fieldContext.restore();
+      return;
+    }
+
+    if (this.weatherMode === 'fog') {
+      const fog = this.fieldContext.createLinearGradient(0, 0, canvasWidth, canvasHeight);
+      fog.addColorStop(0, 'rgba(225, 235, 238, 0.12)');
+      fog.addColorStop(0.45, 'rgba(235, 242, 244, 0.34)');
+      fog.addColorStop(1, 'rgba(210, 225, 230, 0.16)');
+      this.fieldContext.fillStyle = fog;
+      this.fieldContext.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
   }
 
   private ensureAudioContext(): AudioContext | undefined {
