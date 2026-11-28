@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fase A - Diagramas UML</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 1200px; height: 675px; margin: 0; overflow: hidden; }
+    body { background: #fff; color: #111; font-family: Arial, sans-serif; }
+    .page { position: relative; display: none; width: 1200px; height: 675px; padding: 22px 30px; }
+    .page.active { display: block; }
+    h1 { margin: 0; text-align: center; font-size: 25px; }
+    .caption { margin: 4px 0 12px; text-align: center; color: #424b50; font-size: 15px; }
+    .frame { position: relative; width: 1140px; height: 570px; border: 2px solid #333; background: #fff; }
+    svg.connections { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; }
+    .uml { position: absolute; z-index: 2; border: 2px solid #222; background: #a4f5aa; font-size: 13px; }
+    .uml.blue { background: #b9ddfa; }
+    .uml.gray { background: #e5e5e5; }
+    .uml .title { padding: 7px; border-bottom: 2px solid #222; text-align: center; font-size: 15px; font-weight: 700; }
+    .uml .stereo { display: block; font-size: 11px; font-weight: 400; }
+    .uml .part { padding: 6px 8px; border-bottom: 1px solid #222; line-height: 1.4; }
+    .uml .part:last-child { border-bottom: 0; }
+    .label { position: absolute; z-index: 3; padding: 1px 5px; background: #fff; font-size: 12px; font-style: italic; }
+    .mult { position: absolute; z-index: 3; padding: 1px 3px; background: #fff; font-size: 12px; }
+    .lane-title { position: absolute; top: 0; height: 38px; padding-top: 10px; border-right: 1px solid #444; background: #e9ecef; text-align: center; font-weight: 700; }
+    .activity { position: absolute; z-index: 2; display: grid; min-width: 155px; min-height: 48px; padding: 8px 12px; place-items: center; border: 2px solid #333; border-radius: 8px; background: #fff; text-align: center; font-size: 13px; }
+    .decision { position: absolute; z-index: 2; width: 70px; height: 70px; transform: rotate(45deg); border: 2px solid #333; background: #fff; }
+    .decision span { position: absolute; top: 17px; left: -18px; width: 105px; transform: rotate(-45deg); text-align: center; font-size: 12px; }
+    .start, .end { position: absolute; z-index: 2; width: 28px; height: 28px; border-radius: 50%; background: #333; }
+    .end { border: 5px solid #333; background: #fff; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 10px #333; }
+    .participant { position: absolute; z-index: 2; width: 190px; padding: 10px; border: 2px solid #222; background: #b9ddfa; text-align: center; font-weight: 700; }
+    .note { position: absolute; z-index: 2; width: 200px; padding: 9px; border: 1px solid #555; background: #fff4bf; font-size: 12px; line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <section class="page" data-mr="101">
+    <h1>MR-101 · Diagrama UML de clases — Versión V2.0</h1>
+    <p class="caption">Migración de Webcom a Firebase y reorganización de los servicios online</p>
+    <div class="frame">
+      <svg class="connections" viewBox="0 0 1140 570">
+        <defs>
+          <marker id="a101" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#222"/></marker>
+          <marker id="d101" markerWidth="14" markerHeight="14" refX="3" refY="6" orient="auto"><path d="M0,6 L5,1 L10,6 L5,11 z" fill="#fff" stroke="#222" stroke-width="1.5"/></marker>
+        </defs>
+        <line x1="310" y1="170" x2="445" y2="170" marker-end="url(#a101)" stroke="#222" stroke-width="2" stroke-dasharray="9 6"/>
+        <line x1="695" y1="135" x2="850" y2="135" marker-start="url(#d101)" stroke="#222" stroke-width="2"/>
+        <line x1="695" y1="215" x2="850" y2="405" marker-start="url(#d101)" stroke="#222" stroke-width="2"/>
+        <polyline points="190,260 190,410 380,410" marker-end="url(#a101)" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="9 6"/>
+        <line x1="620" y1="410" x2="850" y2="410" fill="none" stroke="#222" stroke-width="2"/>
+      </svg>
+      <div class="uml" style="left:60px;top:78px;width:250px"><div class="title">OnlineService</div><div class="part">- firebaseAppService<br>- currentUserId</div><div class="part">+ signInAnonymously()<br>+ updateUserBlocks()<br>+ loadOpponentCode()</div></div>
+      <div class="uml" style="left:445px;top:70px;width:250px"><div class="title">FirebaseAppService</div><div class="part">- app: FirebaseApp<br>- auth: Auth<br>- database: Database</div><div class="part">+ getAuth()<br>+ getDatabase()</div></div>
+      <div class="uml blue" style="left:850px;top:55px;width:230px"><div class="title"><span class="stereo">&lt;&lt;external service&gt;&gt;</span>FirebaseAuth</div><div class="part">+ currentUser<br>+ uid</div><div class="part">+ signInAnonymously()<br>+ signOut()</div></div>
+      <div class="uml blue" style="left:850px;top:350px;width:230px"><div class="title"><span class="stereo">&lt;&lt;external service&gt;&gt;</span>RealtimeDatabase</div><div class="part">+ users<br>+ strategies<br>+ games</div><div class="part">+ get()<br>+ set()<br>+ remove()</div></div>
+      <div class="uml gray" style="left:380px;top:345px;width:240px"><div class="title">OnlineModels</div><div class="part">+ User<br>+ Game<br>+ Strategy</div><div class="part">+ serialize()<br>+ deserialize()</div></div>
+      <span class="label" style="left:350px;top:142px">depende de</span><span class="label" style="left:756px;top:91px">agrega</span><span class="label" style="left:748px;top:300px">agrega</span><span class="label" style="left:220px;top:382px">depende de modelos</span><span class="label" style="left:706px;top:382px">asocia registros</span>
+      <span class="mult" style="left:704px;top:113px">1</span><span class="mult" style="left:830px;top:113px">1</span><span class="mult" style="left:704px;top:226px">1</span><span class="mult" style="left:830px;top:387px">1</span><span class="mult" style="left:625px;top:387px">1</span><span class="mult" style="left:812px;top:407px">0..*</span>
+    </div>
+  </section>
+
+  <section class="page" data-mr="102">
+    <h1>MR-102 · Diagrama UML de actividad — Versión V3.0</h1>
+    <p class="caption">Consulta de ayuda y confirmación antes de abandonar una partida</p>
+    <div class="frame">
+      <div class="lane-title" style="left:0;width:380px">Usuario</div><div class="lane-title" style="left:380px;width:380px">BlocklyComponent</div><div class="lane-title" style="left:760px;width:378px;border-right:0">GameComponent / Router</div>
+      <svg class="connections" viewBox="0 0 1140 570">
+        <defs><marker id="a102" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#222"/></marker></defs>
+        <line x1="380" y1="38" x2="380" y2="568" stroke="#444"/><line x1="760" y1="38" x2="760" y2="568" stroke="#444"/>
+        <line x1="190" y1="77" x2="190" y2="105" marker-end="url(#a102)" stroke="#222" stroke-width="2"/>
+        <line x1="190" y1="153" x2="190" y2="190" marker-end="url(#a102)" stroke="#222" stroke-width="2"/>
+        <polyline points="225,225 455,225 455,190" marker-end="url(#a102)" fill="none" stroke="#222" stroke-width="2"/>
+        <line x1="655" y1="214" x2="865" y2="214" marker-end="url(#a102)" stroke="#222" stroke-width="2"/>
+        <polyline points="950,262 950,300 190,300 190,153" marker-end="url(#a102)" fill="none" stroke="#222" stroke-width="2"/>
+        <polyline points="190,260 190,355 455,355" marker-end="url(#a102)" fill="none" stroke="#222" stroke-width="2"/>
+        <line x1="655" y1="379" x2="875" y2="379" marker-end="url(#a102)" stroke="#222" stroke-width="2"/>
+        <line x1="910" y1="414" x2="910" y2="455" marker-end="url(#a102)" stroke="#222" stroke-width="2"/>
+        <polyline points="875,379 760,379 760,505 275,505 275,153" marker-end="url(#a102)" fill="none" stroke="#222" stroke-width="2"/>
+        <line x1="1015" y1="479" x2="1060" y2="479" marker-end="url(#a102)" stroke="#222" stroke-width="2"/>
+      </svg>
+      <div class="start" style="left:176px;top:48px"></div>
+      <div class="activity" style="left:92px;top:105px;width:196px">Partida o edición activa</div>
+      <div class="decision" style="left:155px;top:190px"><span>Acción elegida</span></div>
+      <div class="activity" style="left:455px;top:190px;width:200px">Abrir “¿Cómo jugar?”</div>
+      <div class="activity" style="left:865px;top:190px;width:170px">Pausar y mostrar ayuda</div>
+      <div class="activity" style="left:455px;top:355px;width:200px">Mostrar confirmación</div>
+      <div class="decision" style="left:875px;top:344px"><span>¿Salir?</span></div>
+      <div class="activity" style="left:805px;top:455px;width:210px">Detener partida y volver al menú</div>
+      <div class="end" style="left:1060px;top:464px"></div>
+      <span class="label" style="left:325px;top:201px">Solicitar ayuda</span><span class="label" style="left:275px;top:330px">Volver atrás</span><span class="label" style="left:748px;top:190px">pausar partida</span><span class="label" style="left:924px;top:424px">Sí</span><span class="label" style="left:700px;top:478px">No: continuar</span><span class="label" style="left:500px;top:276px">Cerrar ayuda: recuperar estado anterior</span>
+    </div>
+  </section>
+
+  <section class="page" data-mr="103">
+    <h1>MR-103 · Diagrama UML de secuencia — Versión V4.0</h1>
+    <p class="caption">Inicio del sonido ambiental, efecto de gol y persistencia del control de audio</p>
+    <div class="frame">
+      <svg class="connections" viewBox="0 0 1140 570">
+        <defs><marker id="a103" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#222"/></marker></defs>
+        <line x1="145" y1="70" x2="145" y2="535" stroke="#777" stroke-dasharray="7 5"/><line x1="425" y1="70" x2="425" y2="535" stroke="#777" stroke-dasharray="7 5"/><line x1="715" y1="70" x2="715" y2="535" stroke="#777" stroke-dasharray="7 5"/><line x1="1000" y1="70" x2="1000" y2="535" stroke="#777" stroke-dasharray="7 5"/>
+        <line x1="145" y1="120" x2="425" y2="120" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <line x1="425" y1="175" x2="715" y2="175" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <line x1="715" y1="215" x2="425" y2="215" marker-end="url(#a103)" stroke="#555" stroke-width="2" stroke-dasharray="7 4"/>
+        <line x1="425" y1="260" x2="1000" y2="260" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <line x1="425" y1="330" x2="1000" y2="330" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <line x1="145" y1="405" x2="425" y2="405" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <line x1="425" y1="450" x2="715" y2="450" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <line x1="425" y1="500" x2="1000" y2="500" marker-end="url(#a103)" stroke="#222" stroke-width="2"/>
+        <rect x="418" y="112" width="14" height="402" fill="#fff" stroke="#222"/><rect x="708" y="168" width="14" height="62" fill="#fff" stroke="#222"/><rect x="993" y="252" width="14" height="92" fill="#fff" stroke="#222"/><rect x="993" y="492" width="14" height="24" fill="#fff" stroke="#222"/>
+      </svg>
+      <div class="participant" style="left:50px;top:28px">Usuario</div><div class="participant" style="left:330px;top:28px">GameComponent</div><div class="participant" style="left:620px;top:28px">LocalStorageService</div><div class="participant" style="left:905px;top:28px">AudioResources</div>
+      <span class="label" style="left:235px;top:96px">1. seleccionar nivel</span><span class="label" style="left:515px;top:151px">2. getGameSoundEnabledStatus()</span><span class="label" style="left:525px;top:192px">3. enabled</span><span class="label" style="left:650px;top:236px">4. iniciar ambiente en bucle</span><span class="label" style="left:672px;top:306px">5. evento de gol: reproducir efecto</span><span class="label" style="left:230px;top:381px">6. pulsar botón de sonido</span><span class="label" style="left:505px;top:426px">7. setGameSoundEnabledStatus()</span><span class="label" style="left:662px;top:476px">8. detener o reanudar ambiente</span>
+      <div class="note" style="left:64px;top:475px">La preferencia queda guardada para la siguiente partida.</div>
+    </div>
+  </section>
+
+  <section class="page" data-mr="104">
+    <h1>MR-104 · Diagrama UML de clases — Versión V5.0</h1>
+    <p class="caption">Registro, selección, persistencia y creación de Nova y Leo dentro del partido</p>
+    <div class="frame">
+      <svg class="connections" viewBox="0 0 1140 570">
+        <defs>
+          <marker id="a104" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#222"/></marker>
+          <marker id="d104" markerWidth="14" markerHeight="14" refX="3" refY="6" orient="auto"><path d="M0,6 L5,1 L10,6 L5,11 z" fill="#fff" stroke="#222" stroke-width="1.5"/></marker>
+          <marker id="c104" markerWidth="14" markerHeight="14" refX="3" refY="6" orient="auto"><path d="M0,6 L5,1 L10,6 L5,11 z" fill="#222" stroke="#222" stroke-width="1.5"/></marker>
+        </defs>
+        <line x1="430" y1="155" x2="285" y2="155" marker-end="url(#a104)" stroke="#222" stroke-width="2" stroke-dasharray="9 6"/>
+        <line x1="700" y1="155" x2="855" y2="155" marker-end="url(#a104)" stroke="#222" stroke-width="2"/>
+        <polyline points="565,255 565,350 345,350" marker-end="url(#a104)" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="9 6"/>
+        <line x1="345" y1="425" x2="790" y2="425" marker-start="url(#c104)" stroke="#222" stroke-width="2"/>
+        <polyline points="345,365 750,365 750,285 975,285 975,262" marker-end="url(#a104)" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="9 6"/>
+      </svg>
+      <div class="uml" style="left:55px;top:70px;width:230px"><div class="title">PlayableCharacter</div><div class="part">+ id: string<br>+ name: string<br>+ spriteAsset: string<br>+ portraitAsset: string</div><div class="part">+ getPlayableCharacter()</div></div>
+      <div class="uml" style="left:430px;top:55px;width:270px"><div class="title">BlocklyComponent</div><div class="part">+ selectedCharacter<br>+ selectedCharacterPosition</div><div class="part">+ selectCharacter()<br>+ selectCharacterPosition()<br>+ portraitAtPosition()</div></div>
+      <div class="uml" style="left:855px;top:55px;width:240px"><div class="title">LocalStorageService</div><div class="part">- characterAssignments</div><div class="part">+ setCharacterAtPosition()<br>+ getCharacterAtPosition()<br>+ getCharacterAssignments()</div></div>
+      <div class="uml" style="left:115px;top:310px;width:230px"><div class="title">GameComponent</div><div class="part">- players: Player[]</div><div class="part">+ createPlayers()<br>+ refreshSelectedCharacter()</div></div>
+      <div class="uml blue" style="left:790px;top:345px;width:230px"><div class="title">Player</div><div class="part">+ assetName<br>+ ownTeam<br>+ isAtkRole<br>+ isRightSide</div><div class="part">+ animate()</div></div>
+      <span class="label" style="left:338px;top:127px">depende de</span><span class="label" style="left:758px;top:127px">guarda en</span><span class="label" style="left:405px;top:322px">actualiza plantilla</span><span class="label" style="left:560px;top:397px">composición</span><span class="label" style="left:560px;top:337px">recupera asignaciones</span>
+      <span class="mult" style="left:705px;top:133px">1</span><span class="mult" style="left:835px;top:133px">1</span><span class="mult" style="left:350px;top:403px">1</span><span class="mult" style="left:770px;top:403px">4</span>
+    </div>
+  </section>
+  <script>
+    const mr = new URLSearchParams(location.search).get('mr') || '101';
+    document.querySelector(`[data-mr="${mr}"]`)?.classList.add('active');
+  </script>
+</body>
+</html>

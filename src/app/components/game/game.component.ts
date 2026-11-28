@@ -107,6 +107,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   @Output() lastBlockIds = new EventEmitter<string[]>();
 
   DisplayType = DisplayType;
+  readonly PeriodType = PeriodType;
   readonly youtubeAmbienceUrl: SafeResourceUrl;
   youtubeAmbienceActive = false;
   isOnline: boolean;
@@ -169,6 +170,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   gameTimeDisplayed = '00';
   ownScore = 0;
   oppScore = 0;
+  goalNoticeVisible = false;
   private field!: HTMLImageElement;
   private fieldContext!: CanvasRenderingContext2D;
   private ownerMark!: HTMLImageElement;
@@ -185,6 +187,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   private ambientSource?: AudioBufferSourceNode;
   private ambientGain?: GainNode;
   private youtubeVolumeTimer?: number;
+  private goalNoticeTimer?: number;
   private drawingStarted = false;
 
   constructor(
@@ -321,6 +324,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.gameStopped = true;
     this.youtubeAmbienceActive = false;
     this.clearYoutubeVolumeTimer();
+    this.clearGoalNoticeTimer();
     this.stopStadiumAmbience();
     void this.audioContext?.close();
     this.modalService.dismissAll();
@@ -412,7 +416,7 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   openKickOffPopup(): void {
-    let content
+    let content;
     switch (this.periodType) {
       case PeriodType.BeforeFirstPeriod:
         content = this.kickOffBeforeFirstPeriodContent;
@@ -421,8 +425,8 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
         content = this.kickOffHalfTimeContent;
         break;
       default:
-        content = this.kickOffGoalContent;
-        break;
+        this.showGoalNotice();
+        return;
     }
     let modal = this.modalService.open(content, {size: 'sm'});
     // Keep modal open only for game start on mobile
@@ -464,17 +468,15 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     for (const player of this.players) {
       player.angle = player.ownTeam ? -Math.PI / 2 : Math.PI / 2;
       player.energy = 100;
-      const position = this.getCharacterPositionForPlayer(player);
-      const placement = player.ownTeam
-        ? this.localStorageService.getPositionGridCell(position)
-        : {col: player.isRightSide ? 4 : 2, row: player.isAtkRole ? 4 : 5} as const;
-      const col = placement.col;
-      const row = placement.row;
+      // At kick-off every player must be inside their own half, regardless of
+      // where the strategy moved them during the previous play.
+      const col = player.isRightSide ? 4 : 2;
+      const row = player.isAtkRole ? 4 : 5;
       player.coord = this.getGridPosition(!player.ownTeam, col, row);
       player.state = PlayerState.Waiting;
     }
 
-    this.ball.owner = this.getPlayer(
+    const kickOffPlayer = this.getPlayer(
       new Player(null, true, true, true),
       this.ownTeamWillStart,
       true,
@@ -482,6 +484,11 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
       true,
       {x: 0, y: 0}
     );
+    const center = this.getGridPosition(false, 3, 3);
+    kickOffPlayer.coord = {...center};
+    this.ball.owner = kickOffPlayer;
+    this.ball.coord = {...center};
+    this.ball.velocity = 0;
   }
 
   private getCharacterPositionForPlayer(player: Player): CharacterPosition {
@@ -557,13 +564,15 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
       } else if (this.ownScore > this.oppScore) {
         this.localStorageService.setOfflineWonStatus(this.opponentId);
       }
-      this.modalService.open(this.endGameContent, {size: 'sm'}).result.then(
-        () => this.backToOpponentsList(),
+      this.modalService.open(this.endGameContent, {size: 'sm', backdrop: 'static', keyboard: false}).result.then(
+        (action: 'restart' | 'levels') => action === 'restart' ? this.restartMatch() : this.backToOpponentsList(),
         () => this.backToOpponentsList());
     }
   }
 
   public stopGame(): void {
+    this.clearGoalNoticeTimer();
+    this.goalNoticeVisible = false;
     this.ownTeamWillStart = true;
     this.periodType = PeriodType.BeforeFirstPeriod;
     this.gameTime = 0;
@@ -576,6 +585,29 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ball.velocity = 0;
     this.gamePaused = false;
     this.gameHalted = true;
+  }
+
+  openRestartConfirmPopup(content: TemplateRef<any>): void {
+    if (!this.gameLaunched || this.periodType === PeriodType.Finished) {
+      return;
+    }
+
+    const wasPaused = this.gamePaused;
+    this.gamePaused = true;
+    this.modalService.open(content, {backdrop: 'static'}).result.then(
+      (restartValidated: boolean) => {
+        if (restartValidated) {
+          this.restartMatch();
+        } else {
+          this.gamePaused = wasPaused;
+        }
+      },
+      () => this.gamePaused = wasPaused);
+  }
+
+  private restartMatch(): void {
+    this.stopGame();
+    this.loadOwnCode();
   }
 
   openExitConfirmPopup(content: TemplateRef<any>): void {
@@ -803,9 +835,10 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
         player.state = PlayerState.Crying;
       }
     }
-    this.gameHalted = true;
-    this.openKickOffPopup();
     this.ownTeamWillStart = !forOwnTeam;
+    this.gameHalted = true;
+    this.positionPlayersAndBallBeforeKickOff();
+    this.openKickOffPopup();
   }
 
   private drawSprites(): void {
@@ -1007,6 +1040,23 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     cheer.start(startAt);
   }
 
+  private showGoalNotice(): void {
+    this.clearGoalNoticeTimer();
+    this.goalNoticeVisible = true;
+    this.goalNoticeTimer = window.setTimeout(() => {
+      this.goalNoticeVisible = false;
+      this.goalNoticeTimer = undefined;
+      this.kickOff();
+    }, 1800);
+  }
+
+  private clearGoalNoticeTimer(): void {
+    if (this.goalNoticeTimer !== undefined) {
+      window.clearTimeout(this.goalNoticeTimer);
+      this.goalNoticeTimer = undefined;
+    }
+  }
+
   private drawMark(): void {
     let player: Player;
     let mark: HTMLImageElement;
@@ -1017,6 +1067,22 @@ export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
     } else if (this.ball.owner) {
       player = this.ball.owner;
       mark = this.ownerMark;
+      const centerX = Math.round(player.offsetCoord.x);
+      const centerY = Math.round(player.offsetCoord.y) - 18;
+      const pulse = 2 + Math.sin(this.gameClock / 3) * 2;
+      this.fieldContext.save();
+      this.fieldContext.beginPath();
+      this.fieldContext.arc(centerX, centerY, 22 + pulse, 0, Math.PI * 2);
+      this.fieldContext.strokeStyle = '#ffd400';
+      this.fieldContext.lineWidth = 3;
+      this.fieldContext.stroke();
+      this.fieldContext.fillStyle = '#202020';
+      this.fieldContext.fillRect(centerX - 23, centerY - 39, 46, 15);
+      this.fieldContext.fillStyle = '#ffffff';
+      this.fieldContext.font = 'bold 9px Arial';
+      this.fieldContext.textAlign = 'center';
+      this.fieldContext.fillText('BALON', centerX, centerY - 28);
+      this.fieldContext.restore();
     } else {
       return;
     }

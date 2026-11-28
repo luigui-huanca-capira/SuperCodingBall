@@ -61,6 +61,15 @@
       </svg>
     }
   </button>
+  <button
+    class="btn btn-lg d-flex"
+    type="button"
+    [disabled]="!gameLaunched || periodType === PeriodType.Finished"
+    aria-label="Reiniciar partido"
+    title="Reiniciar partido"
+    (click)="openRestartConfirmPopup(restartConfirmContent)">
+    <img src="assets/icons/arrows-rotate-solid-full.png" width="24" height="24" class="oriented-icon" />
+  </button>
   <div class="align-middle d-flex flex-grow-1">
     <div class="m-1 h6 bg-secondary rounded flex-grow-1 d-flex justify-content-between align-items-center">
       <div>
@@ -88,6 +97,9 @@
     height="554">
   </canvas>
   <div class="crowd crowd-bottom" aria-hidden="true"></div>
+  @if(goalNoticeVisible) {
+    <div class="goal-notice" role="status" aria-live="assertive">¡GOL!</div>
+  }
   <aside class="stage-settings" aria-label="Ambiente y clima" (pointerdown)="$event.stopPropagation()">
     <div class="stage-setting">
       <button type="button" class="stage-setting-trigger" [class.active]="showEnvironmentOptions"
@@ -162,11 +174,36 @@
 </ng-template>
 
 <ng-template #endGameContent let-modal>
+  <div class="modal-header final-result-header">
+    <h6 class="modal-title">Resultado final</h6>
+  </div>
+  <div class="modal-body final-result text-center">
+    @if(ownScore > oppScore) {<h2 class="result-win">¡Victoria!</h2>}
+    @if(ownScore === oppScore) {<h2 class="result-draw">Empate</h2>}
+    @if(ownScore < oppScore) {<h2 class="result-loss">Derrota</h2>}
+    <div class="final-score" aria-label="Marcador final">
+      <img class="pixelated" src="assets/icons/own.png" width="42" height="42" alt="Tu equipo">
+      <strong>{{ownScore}} - {{oppScore}}</strong>
+      <img class="pixelated" src="assets/icons/opp.png" width="42" height="42" alt="Equipo rival">
+    </div>
+  </div>
+  <div class="modal-footer justify-content-center">
+    <button type="button" class="btn btn-outline-secondary" (click)="modal.close('levels')">Volver a niveles</button>
+    <button type="button" class="btn btn-primary" (click)="modal.close('restart')">Jugar de nuevo</button>
+  </div>
+</ng-template>
+
+<ng-template #restartConfirmContent let-modal>
   <div class="modal-header">
-    @if(ownScore > oppScore) {<h6 class="modal-title">{{'GAME.YOU_WON' | translate }}</h6>}
-    @if(ownScore === oppScore) {<h6 class="modal-title">{{'GAME.DRAW' | translate }}</h6>}
-    @if(ownScore < oppScore) {<h6 class="modal-title">{{'GAME.YOU_LOST' | translate }}</h6>}
-    <button type="button" class="btn-close" aria-label="Close" (click)="modal.dismiss()"></button>
+    <h6 class="modal-title">Reiniciar partido</h6>
+    <button type="button" class="btn-close" aria-label="Cerrar" (click)="modal.dismiss()"></button>
+  </div>
+  <div class="modal-body">
+    <p class="mb-0">Se restablecerán el marcador, el tiempo, el balón y las posiciones de los jugadores.</p>
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" (click)="modal.close(false)">Cancelar</button>
+    <button type="button" class="btn btn-danger" (click)="modal.close(true)">Reiniciar</button>
   </div>
 </ng-template>
 

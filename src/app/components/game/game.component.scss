@@ -12,6 +12,60 @@
   position: relative;
 }
 
+.goal-notice {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  left: 50%;
+  padding: 8px 22px;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fff;
+  border-radius: 6px;
+  background: rgb(15 96 35 / 92%);
+  color: #fff;
+  font-size: clamp(2.4rem, 8vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: 2px 2px 0 #17351d;
+  pointer-events: none;
+  animation: goal-notice-in 1.8s ease-out forwards;
+}
+
+@keyframes goal-notice-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.65); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  28%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -55%) scale(1); }
+}
+
+.final-result-header {
+  justify-content: center;
+}
+
+.final-result h2 {
+  margin-bottom: 16px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.result-win { color: #198754; }
+.result-draw { color: #6c757d; }
+.result-loss { color: #b02a37; }
+
+.final-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+
+  strong {
+    min-width: 90px;
+    font-size: 2.2rem;
+  }
+}
+
 .game-stage.night-stage {
   background: #071322;
 

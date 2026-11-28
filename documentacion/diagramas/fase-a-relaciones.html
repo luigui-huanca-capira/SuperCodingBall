@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Fase A - Relaciones UML</title>
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:1200px;height:675px;overflow:hidden;font-family:Arial,sans-serif;color:#172026;background:#fff}
+    .page{display:none;width:1200px;height:675px;padding:20px 30px}.page.active{display:block}
+    h1{margin:0;text-align:center;font-size:25px}.sub{margin:4px 0 10px;text-align:center;font-size:15px;color:#46515a}
+    .frame{position:relative;width:1140px;height:530px;border:2px solid #2c3338;background:#fff}
+    svg{position:absolute;inset:0;width:100%;height:100%;z-index:1}.box{position:absolute;z-index:2;border:2px solid #263238;background:#a7efae;font-size:13px}
+    .box.blue{background:#b7daf5}.box.gray{background:#e8ecef}.box.yellow{background:#fff0ae}
+    .title{padding:7px;border-bottom:2px solid #263238;text-align:center;font-size:15px;font-weight:700}.body{padding:7px 10px;line-height:1.45}
+    .label,.mult{position:absolute;z-index:3;padding:1px 4px;background:#fff;font-size:13px}.label{font-style:italic}.mult{font-weight:700;color:#0b4f78}
+    .legend{position:absolute;z-index:3;right:14px;bottom:12px;padding:7px 10px;border:1px solid #6b7378;background:#f7f8f9;font-size:12px;line-height:1.5}
+  </style>
+</head>
+<body>
+  <section class="page" data-mr="101">
+    <h1>MR-101 - Migracion de Webcom a Firebase - V2.0</h1>
+    <p class="sub">Diagrama UML de clases: autenticacion y almacenamiento de usuarios, estrategias y partidas</p>
+    <div class="frame">
+      <svg viewBox="0 0 1140 530"><defs><marker id="a101" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#263238"/></marker><marker id="ag101" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto"><path d="M1,6 L7,1 L13,6 L7,11 Z" fill="#fff" stroke="#263238" stroke-width="1.5"/></marker></defs>
+        <line x1="280" y1="135" x2="440" y2="135" stroke="#263238" stroke-width="2" stroke-dasharray="9 6" marker-end="url(#a101)"/>
+        <line x1="565" y1="195" x2="565" y2="275" stroke="#263238" stroke-width="2"/>
+        <polyline points="505,390 505,450 285,450 285,405" fill="none" stroke="#263238" stroke-width="2"/>
+        <polyline points="625,390 625,450 850,450 850,405" fill="none" stroke="#263238" stroke-width="2"/>
+        <line x1="690" y1="135" x2="860" y2="135" stroke="#263238" stroke-width="2" marker-start="url(#ag101)"/>
+      </svg>
+      <div class="box" style="left:55px;top:70px;width:225px"><div class="title">OnlineService</div><div class="body">+ iniciarSesion()<br>+ guardarEstrategia()<br>+ guardarPartida()</div></div>
+      <div class="box" style="left:440px;top:55px;width:250px"><div class="title">FirebaseAppService</div><div class="body">+ obtenerAuth()<br>+ obtenerDatabase()<br>+ cerrarSesion()</div></div>
+      <div class="box blue" style="left:860px;top:70px;width:220px"><div class="title">FirebaseAuth</div><div class="body">+ autenticar()<br>+ usuarioActual</div></div>
+      <div class="box gray" style="left:455px;top:275px;width:220px"><div class="title">Usuario</div><div class="body">+ id: string<br>+ nombre: string</div></div>
+      <div class="box yellow" style="left:175px;top:330px;width:220px"><div class="title">Estrategia</div><div class="body">+ id: string<br>+ bloques: datos</div></div>
+      <div class="box yellow" style="left:740px;top:330px;width:220px"><div class="title">Partida</div><div class="body">+ id: string<br>+ resultado: string</div></div>
+      <span class="label" style="left:340px;top:108px">utiliza</span><span class="label" style="left:575px;top:225px">autentica</span><span class="label" style="left:756px;top:108px">accede</span>
+      <span class="label" style="left:330px;top:423px">crea</span><span class="label" style="left:730px;top:423px">registra</span>
+      <span class="mult" style="left:425px;top:112px">1</span><span class="mult" style="left:695px;top:112px">1</span><span class="mult" style="left:545px;top:200px">1</span><span class="mult" style="left:575px;top:252px">0..*</span>
+      <span class="mult" style="left:475px;top:405px">1</span><span class="mult" style="left:286px;top:408px">0..*</span><span class="mult" style="left:635px;top:405px">1</span><span class="mult" style="left:850px;top:408px">0..*</span>
+      <div class="legend"><b>Cardinalidades</b><br>1 = exactamente uno<br>0..* = cero o muchos</div>
+    </div>
+  </section>
+
+  <section class="page" data-mr="102">
+    <h1>MR-102 - Ayuda y confirmacion de salida - V3.0</h1>
+    <p class="sub">Diagrama UML de clases: ventanas temporales y navegacion segura durante la partida</p>
+    <div class="frame">
+      <svg viewBox="0 0 1140 530"><defs><marker id="a102" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#263238"/></marker><marker id="co102" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto"><path d="M1,6 L7,1 L13,6 L7,11 Z" fill="#263238" stroke="#263238"/></marker></defs>
+        <line x1="280" y1="170" x2="450" y2="170" stroke="#263238" stroke-width="2"/>
+        <polyline points="690,145 790,145 790,100 860,100" fill="none" stroke="#263238" stroke-width="2" marker-start="url(#co102)"/>
+        <polyline points="690,195 790,195 790,310 860,310" fill="none" stroke="#263238" stroke-width="2" marker-start="url(#co102)"/>
+        <polyline points="970,370 970,450 600,450 600,390" fill="none" stroke="#263238" stroke-width="2" stroke-dasharray="9 6" marker-end="url(#a102)"/>
+      </svg>
+      <div class="box gray" style="left:60px;top:115px;width:220px"><div class="title">Usuario</div><div class="body">+ solicitarAyuda()<br>+ solicitarSalida()</div></div>
+      <div class="box" style="left:450px;top:95px;width:240px"><div class="title">BlocklyComponent</div><div class="body">+ mostrarAyuda()<br>+ confirmarSalida()<br>+ continuarPartida()</div></div>
+      <div class="box blue" style="left:860px;top:45px;width:220px"><div class="title">VentanaAyuda</div><div class="body">+ visible: boolean<br>+ abrir()<br>+ cerrar()</div></div>
+      <div class="box blue" style="left:860px;top:255px;width:220px"><div class="title">ConfirmacionSalida</div><div class="body">+ visible: boolean<br>+ confirmar()<br>+ cancelar()</div></div>
+      <div class="box yellow" style="left:490px;top:390px;width:220px"><div class="title">Router</div><div class="body">+ navegarAlMenu()</div></div>
+      <span class="label" style="left:338px;top:143px">interactua con</span><span class="label" style="left:728px;top:70px">abre</span><span class="label" style="left:720px;top:282px">crea</span><span class="label" style="left:760px;top:423px">confirma navegacion</span>
+      <span class="mult" style="left:290px;top:147px">1</span><span class="mult" style="left:425px;top:147px">1</span><span class="mult" style="left:700px;top:120px">1</span><span class="mult" style="left:825px;top:75px">0..1</span><span class="mult" style="left:700px;top:180px">1</span><span class="mult" style="left:825px;top:285px">0..1</span><span class="mult" style="left:940px;top:380px">0..1</span><span class="mult" style="left:610px;top:365px">1</span>
+      <div class="legend"><b>Cardinalidades</b><br>0..1 = ninguna o una ventana<br>Solo puede existir una de cada tipo</div>
+    </div>
+  </section>
+
+  <section class="page" data-mr="103">
+    <h1>MR-103 - Sistema de sonido - V4.0</h1>
+    <p class="sub">Diagrama UML de clases: ambiente, efecto de gol y preferencia de audio</p>
+    <div class="frame">
+      <svg viewBox="0 0 1140 530"><defs><marker id="a103" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#263238"/></marker><marker id="co103" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto"><path d="M1,6 L7,1 L13,6 L7,11 Z" fill="#263238" stroke="#263238"/></marker></defs>
+        <line x1="280" y1="160" x2="445" y2="160" stroke="#263238" stroke-width="2" marker-start="url(#co103)"/>
+        <polyline points="690,130 780,130 780,80 870,80" fill="none" stroke="#263238" stroke-width="2" marker-start="url(#co103)"/>
+        <polyline points="690,190 780,190 780,300 870,300" fill="none" stroke="#263238" stroke-width="2" marker-start="url(#co103)"/>
+        <line x1="600" y1="255" x2="600" y2="400" stroke="#263238" stroke-width="2" stroke-dasharray="9 6" marker-end="url(#a103)"/>
+        <polyline points="500,445 405,445 405,405 330,405" fill="none" stroke="#263238" stroke-width="2"/>
+      </svg>
+      <div class="box gray" style="left:60px;top:105px;width:220px"><div class="title">GameComponent</div><div class="body">+ iniciarNivel()<br>+ registrarGol()<br>+ cambiarSonido()</div></div>
+      <div class="box" style="left:445px;top:80px;width:245px"><div class="title">GestorAudio</div><div class="body">+ iniciarAmbiente()<br>+ reproducirGol()<br>+ silenciar()</div></div>
+      <div class="box blue" style="left:870px;top:30px;width:215px"><div class="title">SonidoAmbiente</div><div class="body">+ bucle: true<br>+ volumen: 5%-18%</div></div>
+      <div class="box blue" style="left:870px;top:245px;width:215px"><div class="title">SonidoGol</div><div class="body">+ reproducir()<br>+ detener()</div></div>
+      <div class="box yellow" style="left:110px;top:350px;width:220px"><div class="title">PreferenciaSonido</div><div class="body">+ habilitado: boolean</div></div>
+      <div class="box gray" style="left:500px;top:400px;width:200px"><div class="title">LocalStorageService</div><div class="body">+ guardar()<br>+ recuperar()</div></div>
+      <span class="label" style="left:340px;top:133px">utiliza</span><span class="label" style="left:738px;top:56px">controla</span><span class="label" style="left:732px;top:276px">reproduce</span><span class="label" style="left:615px;top:320px">consulta</span><span class="label" style="left:405px;top:420px">guarda</span>
+      <span class="mult" style="left:290px;top:138px">1</span><span class="mult" style="left:420px;top:138px">1</span><span class="mult" style="left:700px;top:105px">1</span><span class="mult" style="left:840px;top:58px">1</span><span class="mult" style="left:700px;top:175px">1</span><span class="mult" style="left:840px;top:278px">1</span><span class="mult" style="left:580px;top:265px">1</span><span class="mult" style="left:610px;top:375px">1</span><span class="mult" style="left:470px;top:450px">1</span><span class="mult" style="left:330px;top:380px">1</span>
+      <div class="legend"><b>Relaciones principales</b><br>1 partida usa 1 gestor<br>1 gestor controla 2 sonidos diferentes</div>
+    </div>
+  </section>
+
+  <section class="page" data-mr="104">
+    <h1>MR-104 - Incorporacion de Nova y Leo - V5.0</h1>
+    <p class="sub">Diagrama UML de clases: catalogo, posiciones unicas y jugadores de la partida</p>
+    <div class="frame">
+      <svg viewBox="0 0 1140 530"><defs><marker id="a104" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3z" fill="#263238"/></marker><marker id="ag104" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto"><path d="M1,6 L7,1 L13,6 L7,11 Z" fill="#fff" stroke="#263238" stroke-width="1.5"/></marker><marker id="co104" markerWidth="16" markerHeight="12" refX="2" refY="6" orient="auto"><path d="M1,6 L7,1 L13,6 L7,11 Z" fill="#263238" stroke="#263238"/></marker></defs>
+        <line x1="270" y1="120" x2="440" y2="120" stroke="#263238" stroke-width="2"/>
+        <line x1="680" y1="120" x2="850" y2="120" stroke="#263238" stroke-width="2" stroke-dasharray="9 6" marker-end="url(#a104)"/>
+        <polyline points="560,205 560,295 285,295 285,350" fill="none" stroke="#263238" stroke-width="2" stroke-dasharray="9 6" marker-end="url(#a104)"/>
+        <line x1="395" y1="405" x2="500" y2="405" stroke="#263238" stroke-width="2"/>
+        <line x1="720" y1="405" x2="850" y2="405" stroke="#263238" stroke-width="2" marker-start="url(#co104)"/>
+        <polyline points="960,335 960,260 680,260 680,205" fill="none" stroke="#263238" stroke-width="2"/>
+      </svg>
+      <div class="box yellow" style="left:55px;top:65px;width:215px"><div class="title">CatalogoPersonajes</div><div class="body">+ Clasica<br>+ Nova<br>+ Leo</div></div>
+      <div class="box" style="left:440px;top:55px;width:240px"><div class="title">BlocklyComponent</div><div class="body">+ seleccionarPersonaje()<br>+ seleccionarPosicion()</div></div>
+      <div class="box blue" style="left:850px;top:55px;width:225px"><div class="title">PersonajeJugable</div><div class="body">+ id<br>+ nombre<br>+ sprite</div></div>
+      <div class="box gray" style="left:175px;top:350px;width:220px"><div class="title">AsignacionPosicion</div><div class="body">+ posicion: 1..4<br>+ personajeId</div></div>
+      <div class="box" style="left:500px;top:350px;width:220px"><div class="title">GameComponent</div><div class="body">+ crearJugadores()<br>+ actualizarPersonajes()</div></div>
+      <div class="box blue" style="left:850px;top:335px;width:220px"><div class="title">Player</div><div class="body">+ posicion<br>+ assetName<br>+ animar()</div></div>
+      <span class="label" style="left:330px;top:93px">ofrece</span><span class="label" style="left:746px;top:93px">selecciona</span><span class="label" style="left:400px;top:270px">guarda</span><span class="label" style="left:410px;top:378px">configura</span><span class="label" style="left:760px;top:378px">crea</span><span class="label" style="left:760px;top:235px">usa recurso</span>
+      <span class="mult" style="left:275px;top:98px">1</span><span class="mult" style="left:410px;top:98px">1</span><span class="mult" style="left:690px;top:98px">1</span><span class="mult" style="left:815px;top:98px">3</span><span class="mult" style="left:540px;top:215px">1</span><span class="mult" style="left:285px;top:320px">0..4</span><span class="mult" style="left:405px;top:383px">0..1</span><span class="mult" style="left:475px;top:383px">1</span><span class="mult" style="left:730px;top:383px">1</span><span class="mult" style="left:825px;top:383px">4</span>
+      <div class="legend"><b>Regla de unicidad</b><br>Una partida tiene 4 posiciones.<br>Cada personaje especial ocupa 0..1 posicion.</div>
+    </div>
+  </section>
+  <section class="page" data-mr="leyenda">
+    <h1>Leyenda de relaciones UML y cardinalidades</h1>
+    <p class="sub">Notacion utilizada en los diagramas de SuperCodingBall</p>
+    <div class="frame">
+      <svg viewBox="0 0 1140 530">
+        <defs>
+          <marker id="flechaL" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto"><path d="M0,0 L0,8 L10,4 Z" fill="none" stroke="#263238" stroke-width="1.5"/></marker>
+          <marker id="triL" markerWidth="14" markerHeight="14" refX="12" refY="6" orient="auto"><path d="M1,1 L1,11 L12,6 Z" fill="#fff" stroke="#263238" stroke-width="1.5"/></marker>
+          <marker id="agL" markerWidth="18" markerHeight="14" refX="2" refY="7" orient="auto"><path d="M1,7 L8,1 L15,7 L8,13 Z" fill="#fff" stroke="#263238" stroke-width="1.5"/></marker>
+          <marker id="coL" markerWidth="18" markerHeight="14" refX="2" refY="7" orient="auto"><path d="M1,7 L8,1 L15,7 L8,13 Z" fill="#263238" stroke="#263238"/></marker>
+        </defs>
+        <line x1="100" y1="80" x2="390" y2="80" stroke="#263238" stroke-width="3" marker-end="url(#flechaL)"/><text x="430" y="88" font-size="22">Asociacion: una clase se relaciona con otra</text>
+        <line x1="100" y1="145" x2="390" y2="145" stroke="#263238" stroke-width="3" marker-end="url(#triL)"/><text x="430" y="153" font-size="22">Herencia: una clase hereda de otra</text>
+        <line x1="100" y1="210" x2="390" y2="210" stroke="#263238" stroke-width="3" stroke-dasharray="12 9" marker-end="url(#triL)"/><text x="430" y="218" font-size="22">Realizacion: una clase implementa una interfaz</text>
+        <line x1="100" y1="275" x2="390" y2="275" stroke="#263238" stroke-width="3" stroke-dasharray="12 9" marker-end="url(#flechaL)"/><text x="430" y="283" font-size="22">Dependencia: una clase utiliza temporalmente otra</text>
+        <line x1="100" y1="340" x2="390" y2="340" stroke="#263238" stroke-width="3" marker-start="url(#agL)"/><text x="430" y="348" font-size="22">Agregacion: contiene objetos independientes</text>
+        <line x1="100" y1="405" x2="390" y2="405" stroke="#263238" stroke-width="3" marker-start="url(#coL)"/><text x="430" y="413" font-size="22">Composicion: contiene objetos dependientes</text>
+        <line x1="100" y1="480" x2="390" y2="480" stroke="#263238" stroke-width="3"/><text x="80" y="466" font-size="20" font-weight="bold">1</text><text x="395" y="466" font-size="20" font-weight="bold">0..*</text><text x="430" y="487" font-size="22">Cardinalidad: uno a cero o muchos</text>
+      </svg>
+    </div>
+  </section>
+  <script>const mr=new URLSearchParams(location.search).get('mr')||'101';document.querySelector(`[data-mr="${mr}"]`)?.classList.add('active');</script>
+</body>
+</html>
